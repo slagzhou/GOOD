@@ -1,0 +1,32 @@
+name: PR smoke test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-readme:
+    name: Verify README
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check out PR revision
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify PR file contents
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+
+          content = Path("README.md").read_text(encoding="utf-8")
+          assert content.startswith("# GOOD\n"), "Repository heading is missing"
+          assert "## PR workflow check" in content, "PR test section is missing"
+          assert "This draft change verifies PR creation, reading, and status checks." in content
+          print("PASS: README heading and PR content verified on GitHub Actions")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("README heading and PR test section verified successfully.\n")
